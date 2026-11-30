@@ -152,6 +152,26 @@ The server uses port 3000 by default; set `PORT` to change it. Run `node --test 
 
 The server needs outbound HTTPS access to `overpass-api.de`. Searches use the public Overpass API, have a 35-second timeout, and cache each radius for 15 minutes. Public service availability and map coverage vary. An unavailable provider shows an error; the app never substitutes fictional business leads. No external fonts, map scripts, or paid services are needed.
 
+## Placement comparison calculator
+
+Vending Scout also includes a manual **Placement comparison calculator**, independent of public listing search. Add prospective hosts and enter estimated daily foot traffic, operating days per week, estimated purchase rate, average selling price, average product cost, commission percentage, and weekly travel costs. Inputs and results appear side by side. Edit assumptions directly; results and the highest-contribution marker update immediately. Ties are marked at displayed cent precision, and negative contributions remain visible. Incomplete or invalid columns are excluded from comparison.
+
+The calculator assumes one product per purchasing visitor:
+
+- Weekly products sold = daily foot traffic × operating days × purchase rate / 100.
+- Estimated weekly revenue = products sold × average selling price.
+- Estimated weekly product costs = products sold × average product cost.
+- Estimated weekly host commission = gross revenue × commission percentage / 100.
+- Estimated weekly location contribution = revenue − product costs − host commission − weekly travel costs.
+
+Product margin per item is selling price minus product cost. Calculations retain unrounded values; currency is displayed in USD to cents. These are **estimates, not actual revenue or profit**. Contribution excludes machine purchase, maintenance, taxes and other overhead. The highest contribution does not guarantee the best business opportunity. Days must be a whole number from 0 to 7; percentages from 0 to 100; other numeric inputs must be nonnegative. A blank value is unknown, rather than zero.
+
+**Load fictional examples** appends clearly labeled examples without replacing your entries. Fictional Host A assumes 100 daily visitors, 5 days, 10% purchase rate, $2 selling price, $0.80 product cost, $10 weekly travel and 10% commission: estimated weekly revenue is $100 and contribution is $40. Change only commission to 20% and contribution becomes $30 while revenue stays $100. Fictional Host B has a $35 estimate, demonstrating how the highest-host marker changes after this edit. These are fictional teaching examples, not actual hosts or measured results.
+
+Comparison entries are saved only in this browser, under a separate storage key from Scout discovery notes. They are not synchronized across teammates, devices or browser origins. If storage is unavailable, a message warns that edits will not persist. The existing discovery CSV exports search results and notes; it does not export calculator entries.
+
+Run `npm test` for calculator calculation/validation tests alongside the existing Node suites. Run `node tests/scout-browser.mjs` for the Scout browser acceptance test. It uses an isolated browser and temporary HTTP port, deliberately fails the live provider to verify calculator independence, and uses a labeled fixture to check discovery regression. It checks the $40-to-$30 commission change, unchanged revenue, highest-host switching, ties, manual entry, invalid inputs, zero sales, negative contributions, persistence, preserved discovery notes, mobile layout, fictional labels and removal. Before/after screenshots are saved to ignored `test-results/scout-commission-before.png` and `test-results/scout-commission-after.png`.
+
 ## Use the results responsibly
 
 The score is a transparent category heuristic: workplaces and waiting areas start at 65, apartments/healthcare/fitness at 60, and community locations at 45. Recorded 24/7 hours add 10; an available phone or website adds 5. These are starting assumptions, not measured traffic, profitability, or proof that a location is neglected. Distances are straight-line from central Lancaster, not driving distances or city-boundary checks. Records may be unnamed, outdated, missing, or overlap within the same property.

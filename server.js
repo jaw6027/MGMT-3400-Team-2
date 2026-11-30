@@ -30,7 +30,7 @@ export function createServer(fetchData = fetch) {
         res.writeHead(502); return res.end(JSON.stringify({error:'The map data service is unavailable or timed out. Try again shortly. No results have been invented.'}));
       }
     }
-    const files = {'/':'index.html', '/app.js':'app.js', '/style.css':'style.css'};
+    const files = {'/':'index.html', '/app.js':'app.js', '/style.css':'style.css', '/placement-calculator.js':'placement-calculator.js'};
     const file = files[url.pathname];
     if (!file) { res.writeHead(404); return res.end('Not found'); }
     try {
