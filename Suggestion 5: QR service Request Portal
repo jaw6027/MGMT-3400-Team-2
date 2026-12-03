@@ -1,0 +1,46 @@
+I couldn’t save changes because the workspace is unavailable. Here is a ready-to-use draft for your project.
+
+**Customer-service plan**
+
+- Give every machine a unique **Machine ID**, displayed beside its QR code.
+- Collect **product requests, stuck-item reports, and refund requests** through one customer form.
+- Assign a unique **Request ID** and **Received** status immediately after successful submission.
+- Provide an **operator dashboard** showing priority, machine ID, request type, description, status, and next action.
+- Let operators review requests, record actions, resolve problems, and close completed cases.
+- Keep closed requests in the machine’s service history.
+
+**One customer request form — draft**
+
+Submission address: `https://example.com/api/service-requests`  
+*Placeholder only; replace it with the application’s real submission endpoint.*
+
+| Form field | Requirement |
+|---|---|
+| Machine ID | Required; select a registered machine or prefill it from the QR code |
+| Machine location | Filled automatically from the machine registry |
+| Request type | Product Request, Stuck Item, or Refund Request |
+| Product name | Required |
+| Amount paid | Required for stuck-item and refund reports |
+| Payment method | Required when a payment was made |
+| Description | Required |
+| Email or phone | Optional, for follow-up |
+| **Submit request** | Saves the request and displays its ID and initial status |
+
+Confirmation message:
+
+> **Request #CS-1042 received.**  
+> Machine: VM-023  
+> Status: **Received**  
+> Save your request number and private tracking key to check progress.
+
+**Illustrative demonstration — not an actual submitted report**
+
+| Step | Customer or operator action | Request status |
+|---|---|---|
+| 1 | Customer scans VM-023’s QR code and reports: “Paid $2.00, but the chips became stuck.” | Form awaiting submission |
+| 2 | Customer submits the form. The system saves request CS-1042. | **Received** |
+| 3 | Operator opens CS-1042 in the dashboard and reviews the report. | **Under Review** |
+| 4 | Operator records: “Inspected and adjusted the dispensing coil; provided a replacement snack. Customer accepted it.” | **Resolved** |
+| 5 | Operator selects **Close request**. The system records the closure date and preserves the history. | **Closed** |
+
+**Acceptance:** all three request types must submit successfully with a valid Machine ID, immediately receive a status, and allow an operator to close the request after recording an appropriate resolution. Missing or invalid machine IDs must be rejected.
