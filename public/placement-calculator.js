@@ -24,18 +24,84 @@ export function calculate(entry) {
   const result = { units, margin: values.price - values.cost, revenue, productCosts, commissionCost, travel: values.travel, contribution };
   return Object.values(result).every(Number.isFinite) ? result : null;
 }
-export function highestIds(entries) {
-  const valid = entries.map(entry => ({entry, result: calculate(entry)})).filter(({entry, result}) => entry.name?.trim() && result);
-  if (!valid.length) return [];
-  // Compare to cents, matching the contribution users see in the table.
-  const best = Math.max(...valid.map(({result}) => Math.round(result.contribution * 100)));
-  return valid.filter(({result}) => Math.round(result.contribution * 100) === best).map(({entry}) => entry.id);
+const currency = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'});
+const money = value => currency.format(Object.is(value, -0) ? 0 : value);
+const backupFormat = 'vending-scout-placement';
+const normalizeName = name => name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+function scenarioKey(entry) {
+  return JSON.stringify([
+    Boolean(entry.fictional), normalizeName(entry.name),
+    ...fields.map(([key]) => String(entry[key] ?? '').trim() === '' ? null : Number(entry[key])),
+  ]);
 }
+
+export function duplicateHostIds(entries) {
+  const seen = new Set();
+  return new Set(entries.filter(entry => {
+    if (entry.fictional || !entry.name.trim() || !calculate(entry)) return false;
+    const key = scenarioKey(entry);
+    if (seen.has(key)) return true;
+    seen.add(key);
+    return false;
+  }).map(entry => entry.id));
+}
+
+export function highestIds(entries) {
+  const duplicates = duplicateHostIds(entries);
+  const valid = entries.filter(entry => entry.name.trim() && !duplicates.has(entry.id))
+    .map(entry => ({id:entry.id, result:calculate(entry)})).filter(({result}) => result);
+  if (!valid.length) return [];
+  const best = money(valid.reduce((max, {result}) => Math.max(max, result.contribution), -Infinity));
+  return valid.filter(({result}) => money(result.contribution) === best).map(({id}) => id);
+}
+
 export function fictionalExamples() {
   return [
-    {id: crypto.randomUUID(), name: 'Fictional Host A', fictional: true, traffic:100, days:5, rate:10, price:2, cost:0.8, commission:10, travel:10},
-    {id: crypto.randomUUID(), name: 'Fictional Host B', fictional: true, traffic:100, days:5, rate:10, price:2, cost:0.8, commission:15, travel:10},
+    {id: crypto.randomUUID(), example:'a', name: 'Fictional Host A', fictional: true, traffic:100, days:5, rate:10, price:2, cost:0.8, commission:10, travel:10},
+    {id: crypto.randomUUID(), example:'b', name: 'Fictional Host B', fictional: true, traffic:100, days:5, rate:10, price:2, cost:0.8, commission:15, travel:10},
   ];
+}
+
+function exampleKey(entry) {
+  if (!entry.fictional) return undefined;
+  return entry.example ?? {'fictional host a':'a', 'fictional host b':'b'}[normalizeName(entry.name)];
+}
+
+export function missingExamples(entries) {
+  const loaded = new Set(entries.map(exampleKey));
+  return fictionalExamples().filter(entry => !loaded.has(entry.example));
+}
+
+export function restoreComparisons(entries, text) {
+  const backup = JSON.parse(text);
+  if (backup?.format !== backupFormat || backup.version !== 1 || !Array.isArray(backup.entries)) {
+    throw new Error('Unsupported comparison backup.');
+  }
+  const restored = [...entries];
+  const ids = new Set(entries.map(entry => entry.id));
+  const scenarios = new Set(entries.map(scenarioKey));
+  const backupIds = new Set();
+  for (const row of backup.entries) {
+    if (!row || typeof row.id !== 'string' || !row.id.trim() || backupIds.has(row.id)
+      || typeof row.name !== 'string' || row.name.length > 120
+      || (row.fictional !== undefined && typeof row.fictional !== 'boolean')
+      || (row.example !== undefined && (!row.fictional || !['a','b'].includes(row.example)))
+      || fields.some(([key]) => !(typeof row[key] === 'number' && Number.isFinite(row[key]))
+        && !(typeof row[key] === 'string' && /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(row[key]) && Number.isFinite(Number(row[key])))
+        && row[key] !== '')) {
+      throw new Error('Invalid comparison in backup.');
+    }
+    backupIds.add(row.id);
+    const key = scenarioKey(row);
+    if (scenarios.has(key)) continue;
+    const id = ids.has(row.id) ? crypto.randomUUID() : row.id;
+    ids.add(id);
+    scenarios.add(key);
+    const {name, fictional, example} = row;
+    restored.push({id, name, fictional, example, ...Object.fromEntries(fields.map(([field]) => [field, row[field]]))});
+  }
+  return restored;
 }
 
 if (typeof document !== 'undefined') {
@@ -45,7 +111,6 @@ if (typeof document !== 'undefined') {
 function initialize(root) {
   const key = 'vending-scout-placement-v1';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const money = value => new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'}).format(Object.is(value, -0) ? 0 : value);
   let entries = [];
   const message = root.querySelector('[data-message]');
   try {
@@ -55,28 +120,34 @@ function initialize(root) {
   } catch { message.textContent = 'Saved comparisons could not be read. Existing stored data will only be replaced when you edit the calculator.'; }
   const table = root.querySelector('[data-comparison]');
   const summary = root.querySelector('[data-summary]');
-  function persist() {
-    try { localStorage.setItem(key, JSON.stringify(entries)); message.textContent = 'Comparison saved in this browser.'; }
+  const exportButton = root.querySelector('[data-export]');
+  const restoreInput = root.querySelector('[data-restore-file]');
+  function persist(status = 'Comparison saved in this browser.') {
+    try { localStorage.setItem(key, JSON.stringify(entries)); message.textContent = status; }
     catch { message.textContent = 'Browser storage is unavailable or full. Your edits are only available until this page closes.'; }
   }
   function updateResults() {
+    const duplicates = duplicateHostIds(entries);
     const best = highestIds(entries);
     const names = entries.filter(e=>best.includes(e.id)).map(e=>e.name);
     summary.textContent = !best.length ? 'Add a host and complete its assumptions to compare estimates.' : `${best.length > 1 ? 'Tied for highest' : 'Highest'} estimated weekly contribution: ${names.join(', ')} (${money(calculate(entries.find(e=>e.id===best[0])).contribution)}). This is an estimate, not actual revenue or a guarantee.`;
     for (const entry of entries) {
       const column = entries.indexOf(entry);
-      const result = entry.name.trim() ? calculate(entry) : null;
+      const duplicate = duplicates.has(entry.id);
+      const result = entry.name.trim() && !duplicate ? calculate(entry) : null;
       for (const cell of table.querySelectorAll(`[data-column="${column}"][data-output]`)) {
         const field = cell.dataset.output;
+        cell.classList.toggle('highest-contribution', field === 'contribution' && best.includes(entry.id));
         cell.textContent = result ? (field === 'units' ? new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(result.units) : money(result[field])) : '—';
       }
       const badge = table.querySelector(`[data-best="${column}"]`);
       badge.textContent = best.includes(entry.id) ? (best.length > 1 ? 'Joint highest estimate' : 'Highest estimate') : '';
-      table.querySelector(`[data-validation="${column}"]`).textContent = result ? 'Complete estimate' : 'Complete the name and all valid assumptions. Days: whole number 0–7; percentages: 0–100; other values: nonnegative. Zero is allowed.';
+      table.querySelector(`[data-validation="${column}"]`).textContent = duplicate ? 'Duplicate host and assumptions. Change an assumption or remove this column.' : result ? 'Complete estimate' : 'Complete the name and all valid assumptions. Days: whole number 0–7; percentages: 0–100; other values: nonnegative. Zero is allowed.';
       for (const input of table.querySelectorAll(`[data-column="${column}"] input`)) input.setAttribute('aria-invalid', String(!input.checkValidity() || (input.dataset.field === 'name' && !input.value.trim())));
     }
   }
   function render() {
+    exportButton.disabled = !entries.length;
     if (!entries.length) { table.innerHTML = '<p class="empty">No comparison hosts yet. Add a prospective host manually or load clearly labeled fictional examples. No live search is required.</p>'; updateResults(); return; }
     const input = (entry, column, field, label, attributes='') => `<input data-field="${field}" aria-label="${escape(label)} for host ${column+1}" value="${escape(entry[field])}" required ${attributes}>`;
     const row = (label, cells) => `<tr><th scope="row">${label}</th>${cells}</tr>`;
@@ -92,11 +163,39 @@ function initialize(root) {
     persist(); render(); table.querySelector(`[data-column="${entries.length-1}"] input`).focus();
   });
   root.querySelector('[data-examples]').addEventListener('click',()=>{
-    entries.push(...fictionalExamples()); persist(); render();
+    const examples = missingExamples(entries);
+    if (!examples.length) { message.textContent = 'The fictional examples are already loaded.'; return; }
+    entries.push(...examples); persist(); render();
+  });
+  exportButton.addEventListener('click', () => {
+    const backup = JSON.stringify({format:backupFormat, version:1, entries}, null, 2);
+    const url = URL.createObjectURL(new Blob([backup], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'vending-scout-comparisons.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  root.querySelector('[data-restore]').addEventListener('click', () => restoreInput.click());
+  restoreInput.addEventListener('change', async () => {
+    const file = restoreInput.files[0];
+    restoreInput.value = '';
+    if (!file) return;
+    try {
+      const restored = restoreComparisons(entries, await file.text());
+      const added = restored.length - entries.length;
+      if (!added) { message.textContent = 'This backup has no new comparisons.'; return; }
+      entries = restored;
+      persist(`Restored ${added} ${added === 1 ? 'comparison' : 'comparisons'} from backup.`);
+      render();
+    } catch {
+      message.textContent = 'Could not restore comparisons. Choose a valid Vending Scout comparison JSON backup.';
+    }
   });
   table.addEventListener('input',event=>{
     const input = event.target.closest('input[data-field]'); if (!input) return;
     const entry = entries[Number(input.closest('[data-column]').dataset.column)];
+    if (entry.fictional && input.dataset.field === 'name') entry.example = exampleKey(entry);
     entry[input.dataset.field] = input.value; persist(); updateResults();
   });
   table.addEventListener('click',event=>{

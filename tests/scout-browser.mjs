@@ -1,6 +1,8 @@
 import {chromium, expect} from '@playwright/test';
 import {once} from 'node:events';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createServer} from '../server.js';
 const server=createServer(async()=>{throw new Error('Provider deliberately offline for acceptance test');});
 server.listen(0,'127.0.0.1'); await once(server,'listening');
@@ -22,6 +24,9 @@ try {
  await calc.getByRole('button',{name:'Load fictional examples'}).click();
  await expect(contribution(1)).toHaveText('$40.00');
  await expect(contribution(2)).toHaveText('$35.00');
+ await calc.getByRole('button',{name:'Load fictional examples'}).click();
+ await expect(calc.locator('thead th')).toHaveCount(3);
+ await expect(calc.locator('[data-message]')).toContainText('already loaded');
  await expect(calc.locator('[data-summary]')).toContainText('Fictional Host A ($40.00)');
  await expect(calc.locator('[data-best="0"]')).toHaveText('Highest estimate');
  mkdirSync('test-results',{recursive:true});
@@ -36,6 +41,7 @@ try {
  await expect(calc.getByText('Fictional example · not a real host',{exact:true})).toHaveCount(2);
  await input('Host commission (%)').fill('15');
  await expect(calc.locator('[data-summary]')).toContainText('Tied for highest');
+ await expect(calc.locator('.highest-contribution')).toHaveCount(2);
  await input('Host commission (%)').fill('101');await expect(contribution(1)).toHaveText('—');
  await expect(input('Host commission (%)')).toHaveAttribute('aria-invalid','true');
  await input('Host commission (%)').fill('');await expect(contribution(1)).toHaveText('—');
@@ -45,6 +51,45 @@ try {
  await calc.getByRole('textbox',{name:'Prospective host name for host 3',exact:true}).fill('Manual acceptance host');
  for (const [label,value] of [['Estimated daily foot traffic','100'],['Operating days per week','5'],['Estimated purchase rate (%)','10'],['Average selling price ($)','2'],['Average product cost ($)','0.8'],['Host commission (%)','10'],['Weekly travel costs ($)','10']]) await input(label,3).fill(value);
  await expect(contribution(3)).toHaveText('$40.00');
+ await calc.getByRole('button',{name:'Add prospective host',exact:true}).click();
+ await calc.getByRole('textbox',{name:'Prospective host name for host 4',exact:true}).fill(' manual  ACCEPTANCE host ');
+ for (const [label,value] of [['Estimated daily foot traffic','100'],['Operating days per week','5'],['Estimated purchase rate (%)','10'],['Average selling price ($)','2'],['Average product cost ($)','0.80'],['Host commission (%)','10'],['Weekly travel costs ($)','10']]) await input(label,4).fill(value);
+ await expect(calc.locator('[data-validation="3"]')).toContainText('Duplicate host and assumptions');
+ await expect(contribution(4)).toHaveText('—');
+ await input('Weekly travel costs ($)',4).fill('11');
+ await expect(contribution(4)).toHaveText('$39.00');
+ const backupEvent=page.waitForEvent('download');
+ await calc.getByRole('button',{name:'Export comparisons'}).click();
+ const backup=await backupEvent;
+ const backupBytes=readFileSync(await backup.path());
+ const profile=mkdtempSync(join(tmpdir(),'scout-profile-'));
+ const options={executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']};
+ let persistent;
+ try {
+  persistent=await chromium.launchPersistentContext(profile,options);
+  let restored=persistent.pages()[0];
+  await restored.goto(base);
+  const picker=restored.waitForEvent('filechooser');
+  await restored.getByRole('button',{name:'Restore comparisons'}).click();
+  await (await picker).setFiles({name:'comparison.json',mimeType:'application/json',buffer:backupBytes});
+  await expect(restored.locator('[data-message]')).toContainText('Restored 4 comparisons');
+  const file=restored.locator('[data-restore-file]');
+  await file.setInputFiles({name:'comparison.json',mimeType:'application/json',buffer:backupBytes});
+  await expect(restored.locator('[data-message]')).toContainText('no new comparisons');
+  await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await expect(restored.locator('[data-message]')).toContainText('Could not restore');
+  await expect(restored.locator('[data-column="3"][data-output="contribution"]')).toHaveText('$39.00');
+  await persistent.close();
+  persistent=await chromium.launchPersistentContext(profile,options);
+  restored=persistent.pages()[0];
+  await restored.goto(base);
+  await expect(restored.locator('[data-column="3"][data-output="contribution"]')).toHaveText('$39.00');
+  await expect(restored.locator('.fictional-label')).toHaveCount(2);
+ } finally {
+  await persistent?.close();
+  rmSync(profile,{recursive:true,force:true});
+ }
+ await calc.getByRole('button',{name:'Remove host 4',exact:true}).click();
  await expect(calc.locator('[data-summary]')).toContainText('Manual acceptance host ($40.00)');
  await expect(calc.locator('thead th').nth(3)).not.toContainText('Fictional');
  {
@@ -54,6 +99,12 @@ try {
  await page.setViewportSize({width:390,height:844});
  await expect(calc.getByRole('button',{name:'Add prospective host',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const scroll=calc.locator('.comparison-scroll');
+ const leftLabel=scroll.getByRole('rowheader',{name:'Prospective host name'});
+ const before=(await leftLabel.boundingBox()).x;
+ await scroll.evaluate(region=>region.scrollLeft=region.scrollWidth);
+ expect(await scroll.evaluate(region=>region.scrollLeft)).toBeGreaterThan(0);
+ expect(Math.abs((await leftLabel.boundingBox()).x-before)).toBeLessThan(2);
  await calc.screenshot({path:'test-results/scout-calculator-mobile.png'});
  await calc.getByRole('button',{name:'Remove host 3',exact:true}).click();
  await page.reload();await expect(calc.locator('thead th')).toHaveCount(3);
