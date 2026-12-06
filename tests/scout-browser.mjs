@@ -4,6 +4,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from '../server.js';
+import {fictionalExamples} from '../public/placement-calculator.js';
 const server=createServer(async()=>{throw new Error('Provider deliberately offline for acceptance test');});
 server.listen(0,'127.0.0.1'); await once(server,'listening');
 const base=`http://127.0.0.1:${server.address().port}`;
@@ -117,5 +118,55 @@ try {
  await page.getByRole('textbox',{name:'Research notes for Fictional search fixture'}).fill('Fictional fixture note');
  const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Export CSV'}).click();
  const download=await downloadEvent;expect(await download.failure()).toBeNull();
+ const legacyPage=await browser.newPage();
+ await legacyPage.goto(base);
+ const legacyCalc=legacyPage.locator('#placement-calculator');
+ const legacyExamples=Array.from({length:4},()=>fictionalExamples()).flat()
+   .map(({example,...entry})=>entry);
+ const [sample]=fictionalExamples();
+ const manualScenarios=[10,12,14].map((travel,index)=>({
+   ...sample,id:`manual-${index}`,fictional:false,travel
+ }));
+ const legacyRows=[...legacyExamples,...manualScenarios];
+ const readComparisons=()=>legacyPage.evaluate(()=>JSON.parse(localStorage.getItem('vending-scout-placement-v1')));
+ await legacyPage.evaluate(rows=>{
+   localStorage.setItem('vending-scout-placement-v1',JSON.stringify(rows));
+   localStorage.setItem('vending-scout-v1','{"saved-lead":{"saved":true,"notes":"Keep this lead"}}');
+ },legacyRows);
+ await legacyPage.reload();
+ const labels=legacyCalc.locator('.fictional-label');
+ const loadExamples=legacyCalc.getByRole('button',{name:'Load fictional examples'});
+ const clearExamples=legacyCalc.getByRole('button',{name:'Clear fictional examples'});
+ await expect(legacyCalc.locator('thead th')).toHaveCount(12);
+ await expect(labels).toHaveCount(8);
+ await expect(legacyCalc.locator('[data-output="contribution"]').filter({hasText:'$35.00'})).toHaveCount(4);
+ await expect(legacyCalc.locator('[data-output="contribution"]').filter({hasText:'$40.00'})).toHaveCount(5);
+ await loadExamples.click({clickCount:3});
+ expect(await readComparisons()).toEqual(legacyRows);
+ legacyPage.once('dialog',dialog=>dialog.dismiss());
+ await clearExamples.click();
+ expect(await readComparisons()).toEqual(legacyRows);
+ legacyPage.once('dialog',async dialog=>{
+   expect(dialog.message()).toContain('Remove 8 fictional examples?');
+   await dialog.accept();
+ });
+ await clearExamples.click();
+ await expect(labels).toHaveCount(0);
+ await expect(clearExamples).toBeDisabled();
+ expect(await readComparisons()).toEqual(manualScenarios);
+ await legacyPage.reload();
+ await expect(legacyCalc.locator('thead th')).toHaveCount(4);
+ for (let click=0;click<4;click++) await loadExamples.click();
+ await expect(labels).toHaveCount(2);
+ const reloadedRows=await readComparisons();
+ expect(reloadedRows.slice(0,3)).toEqual(manualScenarios);
+ expect(reloadedRows.slice(3).map(entry=>entry.example)).toEqual(['a','b']);
+ await legacyPage.reload();
+ await loadExamples.click();
+ await expect(labels).toHaveCount(2);
+ expect(await readComparisons()).toEqual(reloadedRows);
+ expect(await legacyPage.evaluate(()=>JSON.parse(localStorage.getItem('vending-scout-v1'))))
+   .toEqual({'saved-lead':{saved:true,notes:'Keep this lead'}});
+ console.log('PASS: 11 legacy host columns, confirmed fictional-only cleanup, manual scenarios preserved, and repeated loads after cleanup and reload.');
  console.log('PASS: Scout commission $40 → $30 with unchanged $100 revenue; highest-host switch, ties, invalid inputs, zeros/losses, manual entries, reload persistence, fictional labels, isolated notes, mobile layout, failed-provider independence and discovery regression.');
 } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -120,6 +120,8 @@ function initialize(root) {
   } catch { message.textContent = 'Saved comparisons could not be read. Existing stored data will only be replaced when you edit the calculator.'; }
   const table = root.querySelector('[data-comparison]');
   const summary = root.querySelector('[data-summary]');
+  const loadExamples = root.querySelector('[data-examples]');
+  const clearExamples = root.querySelector('[data-clear-examples]');
   const exportButton = root.querySelector('[data-export]');
   const restoreInput = root.querySelector('[data-restore-file]');
   function persist(status = 'Comparison saved in this browser.') {
@@ -147,6 +149,7 @@ function initialize(root) {
     }
   }
   function render() {
+    clearExamples.disabled = !entries.some(entry => entry.fictional === true);
     exportButton.disabled = !entries.length;
     if (!entries.length) { table.innerHTML = '<p class="empty">No comparison hosts yet. Add a prospective host manually or load clearly labeled fictional examples. No live search is required.</p>'; updateResults(); return; }
     const input = (entry, column, field, label, attributes='') => `<input data-field="${field}" aria-label="${escape(label)} for host ${column+1}" value="${escape(entry[field])}" required ${attributes}>`;
@@ -162,10 +165,20 @@ function initialize(root) {
     entries.push({id:crypto.randomUUID(),name:'',...Object.fromEntries(fields.map(([field])=>[field,'']))});
     persist(); render(); table.querySelector(`[data-column="${entries.length-1}"] input`).focus();
   });
-  root.querySelector('[data-examples]').addEventListener('click',()=>{
+  loadExamples.addEventListener('click',()=>{
     const examples = missingExamples(entries);
     if (!examples.length) { message.textContent = 'The fictional examples are already loaded.'; return; }
     entries.push(...examples); persist(); render();
+  });
+  clearExamples.addEventListener('click', () => {
+    const remaining = entries.filter(entry => entry.fictional !== true);
+    const count = entries.length - remaining.length;
+    const label = count === 1 ? 'fictional example' : 'fictional examples';
+    if (!count || !window.confirm(`Remove ${count} ${label}? Manually entered comparisons will stay.`)) return;
+    entries = remaining;
+    persist(`Removed ${count} ${label}.`);
+    render();
+    loadExamples.focus();
   });
   exportButton.addEventListener('click', () => {
     const backup = JSON.stringify({format:backupFormat, version:1, entries}, null, 2);
