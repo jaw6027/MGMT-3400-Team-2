@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vending Scout · Team 2</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script type="module" src="/placement-calculator.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vending Scout · Team 2</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script type="module" src="/placement-calculator.js"></script><script type="module" src="/demand-worksheet.js"></script></head>
 <body><aside><a class="brand" href="/">▦ <span>Vending Scout<small>TEAM 2 · LANCASTER, CA</small></span></a><div class="nav active">⌖ &nbsp; Location discovery</div><div class="aside-bottom">A better spot for<br>your next machine.<p>Research. Visit. Connect.</p></div></aside>
 <main><header><span>YOUR NEXT OPPORTUNITY</span><span class="badge">Lancaster, California</span></header><section class="intro"><h1>Find places with potential.</h1><p>Discover local prospects, understand the fit, and turn a promising location into a conversation.</p></section>
 <section class="notice"><strong>Start with a lead. Confirm the opportunity.</strong><br>Scores estimate category fit, not foot traffic or revenue. Existing vending service is unknown until your team verifies it. Map coverage may be incomplete.</section>
@@ -17,5 +17,19 @@
 <p data-summary class="notice" role="status" aria-live="polite"></p>
 <div data-comparison class="comparison-scroll" role="region" aria-label="Host comparison table" tabindex="0"></div>
 <details><summary>How the weekly estimates are calculated</summary><p>Products sold = daily foot traffic × operating days × purchase rate / 100. Revenue = products sold × selling price. Product costs = products sold × product cost. Host commission = revenue × commission percentage / 100. Contribution = revenue − product costs − host commission − travel. Fractional expected sales are allowed. Calculations use unrounded values; currency displays round to cents. Ties for highest contribution are compared to cents. A highest estimate can still be negative.</p></details>
+</section>
+<section id="demand-worksheet" aria-labelledby="demand-title">
+<h2 id="demand-title">Three-Segment Demand Worksheet</h2>
+<p class="demand-help">Use interview evidence or labeled planning assumptions for three groups of snack buyers. Suggested segment names appear in the blank name fields. Keep host agreements, placement permission, and commission in your placement workflow.</p>
+<p class="demand-help">Average purchases per buyer per week is the frequency for one buyer. Multiply it by distinct buyers to estimate total weekly purchases for the segment. Multiply the total by each price endpoint to estimate weekly gross snack revenue. Leave unknown inputs blank. Enter zero when the value is known to be zero.</p>
+<div data-demand-segments class="demand-segments"></div>
+<section data-demand-combined class="notice" aria-labelledby="demand-combined-title">
+<h3 id="demand-combined-title">Combined estimates</h3>
+<label class="demand-distinct"><input type="checkbox" data-demand-distinct> I have checked that no snack buyer is counted in more than one segment.</label>
+<p data-combined-status></p>
+<dl class="demand-estimates" hidden></dl>
+</section>
+<div class="calculator-actions"><button type="button" class="secondary" data-demand-export>Export worksheet</button><button type="button" class="secondary" data-demand-restore>Restore worksheet</button><input type="file" data-demand-file accept=".json,application/json" hidden></div>
+<p data-demand-message role="status">Saved in this browser. Export a JSON backup to keep a copy.</p>
 </section>
 <footer>Data © OpenStreetMap contributors · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Attribution &amp; license</a> · Outreach notes stay in this browser. Export them to share with your team.</footer></main></body></html>

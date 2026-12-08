@@ -167,6 +167,65 @@ try {
  expect(await readComparisons()).toEqual(reloadedRows);
  expect(await legacyPage.evaluate(()=>JSON.parse(localStorage.getItem('vending-scout-v1'))))
    .toEqual({'saved-lead':{saved:true,notes:'Keep this lead'}});
+ const worksheetPage=await browser.newPage();
+ await worksheetPage.goto(base);
+ const worksheet=worksheetPage.locator('#demand-worksheet');
+ const cards=worksheet.locator('fieldset');
+ const combined=worksheet.locator('[data-demand-combined]');
+ const distinct=worksheet.getByRole('checkbox');
+ await expect(cards).toHaveCount(3);
+ await expect(cards.nth(0).locator('[name="name"]')).toHaveAttribute('placeholder','Employees');
+ await expect(cards.nth(1).locator('[name="name"]')).toHaveAttribute('placeholder','Apartment Residents');
+ await expect(cards.nth(2).locator('[name="name"]')).toHaveAttribute('placeholder','Recreation Facility Visitors');
+ await expect(cards.nth(0).locator('[name="name"]')).toHaveValue('');
+ await expect(combined.locator('dl')).toBeHidden();
+ for(let index=0;index<3;index++){
+   const card=cards.nth(index);
+   for(const [key,value] of Object.entries({name:`Test segment ${index+1}`,description:'Synthetic fixture',minPrice:'1.50',maxPrice:'2',buyers:'20',frequency:'2.5',source:'Test fixture'})){
+     await card.locator(`[name="${key}"]`).fill(value);
+   }
+   await card.locator('[name="evidence"]').selectOption(index===0?'interview':'planning');
+   await expect(card.locator('[data-demand-output]')).toHaveText(['50','$75.00','$100.00']);
+ }
+ await expect(combined.locator('dl')).toBeHidden();
+ await distinct.check();
+ await expect(combined.locator('[data-demand-output]')).toHaveText(['150','$225.00','$300.00']);
+ await worksheetPage.reload();
+ await expect(distinct).toBeChecked();
+ await expect(combined.locator('dl')).toBeVisible();
+ await cards.nth(0).locator('[name="buyers"]').fill('1.5');
+ await expect(cards.nth(0).locator('[name="buyers"]')).toHaveAttribute('aria-invalid','true');
+ await expect(combined.locator('dl')).toBeHidden();
+ await cards.nth(0).locator('[name="buyers"]').fill('0');
+ await expect(cards.nth(0).locator('[data-demand-output]')).toHaveText(['0','$0.00','$0.00']);
+ await cards.nth(0).locator('[name="buyers"]').fill('20');
+ await cards.nth(1).locator('[name="name"]').fill('Test segment 1');
+ await distinct.check();
+ await expect(combined.locator('dl')).toBeHidden();
+ await cards.nth(1).locator('[name="name"]').fill('Test segment 2');
+ const exportEvent=worksheetPage.waitForEvent('download');
+ await worksheet.getByRole('button',{name:'Export worksheet'}).click();
+ const worksheetBackup=readFileSync(await (await exportEvent).path());
+ const backupFile={name:'worksheet.json',mimeType:'application/json',buffer:worksheetBackup};
+ const worksheetFile=worksheet.locator('[data-demand-file]');
+ await worksheetFile.setInputFiles(backupFile);
+ await expect(worksheet.locator('[data-demand-message]')).toContainText('already matches');
+ await cards.nth(0).locator('[name="buyers"]').fill('42');
+ worksheetPage.once('dialog',dialog=>dialog.dismiss());
+ await worksheetFile.setInputFiles(backupFile);
+ await expect(cards.nth(0).locator('[name="buyers"]')).toHaveValue('42');
+ worksheetPage.once('dialog',dialog=>dialog.accept());
+ await worksheetFile.setInputFiles(backupFile);
+ await expect(cards.nth(0).locator('[name="buyers"]')).toHaveValue('20');
+ await expect(distinct).not.toBeChecked();
+ await expect(cards).toHaveCount(3);
+ await worksheetFile.setInputFiles({...backupFile,buffer:Buffer.from('{}')});
+ await expect(worksheet.locator('[data-demand-message]')).toContainText('Could not restore');
+ await expect(cards.nth(0).locator('[name="buyers"]')).toHaveValue('20');
+ expect(await worksheetPage.evaluate(()=>localStorage.getItem('vending-scout-placement-v1'))).toBeNull();
+ await worksheetPage.setViewportSize({width:390,height:844});
+ expect(await worksheetPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ console.log('PASS: demand worksheet blank state, segment and combined gross revenue, validation, distinct-buyer confirmation, reload, backup/restore, and mobile layout.');
  console.log('PASS: 11 legacy host columns, confirmed fictional-only cleanup, manual scenarios preserved, and repeated loads after cleanup and reload.');
  console.log('PASS: Scout commission $40 → $30 with unchanged $100 revenue; highest-host switch, ties, invalid inputs, zeros/losses, manual entries, reload persistence, fictional labels, isolated notes, mobile layout, failed-provider independence and discovery regression.');
 } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

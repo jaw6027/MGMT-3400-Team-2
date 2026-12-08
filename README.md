@@ -172,6 +172,16 @@ Comparison entries are saved only in this browser, under a separate storage key 
 
 Run `npm test` for calculator calculation/validation tests alongside the existing Node suites. Run `node tests/scout-browser.mjs` for the Scout browser acceptance test. It uses an isolated browser and temporary HTTP port, deliberately fails the live provider to verify calculator independence, and uses a labeled fixture to check discovery regression. It checks the $40-to-$30 commission change, unchanged revenue, highest-host switching, ties, manual entry, invalid inputs, zero sales, negative contributions, persistence, preserved discovery notes, mobile layout, fictional labels and removal. Before/after screenshots are saved to ignored `test-results/scout-commission-before.png` and `test-results/scout-commission-after.png`.
 
+## Three-Segment Demand Worksheet
+
+The worksheet below the calculator starts with three blank, editable snack-buyer segments. Employees, Apartment Residents, and Recreation Facility Visitors are suggested names. Enter a brief description, minimum and maximum price per purchase, distinct snack-buyer count, average purchases per buyer per week, and an evidence status. Include a source or interview date for interview-supported estimates. Use **Planning assumption** for unverified figures.
+
+Total weekly purchases equal distinct snack buyers × average purchases per buyer per week. The low and high estimated weekly gross snack revenues multiply that total by the respective price endpoints. Host agreements, permission, and commission are outside these calculations. Blank inputs are unknown, while an entered zero is a known value. Combined estimates require three complete groups and confirmation that no buyer appears in more than one group. Editing a segment clears this confirmation.
+
+The worksheet saves separately from Scout discovery and calculator data. **Export worksheet** downloads a JSON snapshot. **Restore worksheet** replaces the fixed three slots after confirmation when the current worksheet has entries. Restoring identical segment data leaves it as-is. After a replacement, confirm that the buyers are distinct again before combining the estimates.
+
+Use `npm test` for worksheet unit tests and `node tests/scout-browser.mjs` for the worksheet and Scout browser checks.
+
 ## Use the results responsibly
 
 The score is a transparent category heuristic: workplaces and waiting areas start at 65, apartments/healthcare/fitness at 60, and community locations at 45. Recorded 24/7 hours add 10; an available phone or website adds 5. These are starting assumptions, not measured traffic, profitability, or proof that a location is neglected. Distances are straight-line from central Lancaster, not driving distances or city-boundary checks. Records may be unnamed, outdated, missing, or overlap within the same property.
