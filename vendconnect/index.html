@@ -1,0 +1,535 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>VendConnect · Team 2</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #f3f6fa;
+    color: #132945;
+    font: 15px/1.5 system-ui;
+  }
+  header {
+    background: #102642;
+    color: white;
+  }
+  main,
+  header > div {
+    max-width: 1150px;
+    margin: auto;
+    padding: 24px;
+  }
+  header > div,
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  strong {
+    font-size: 23px;
+    letter-spacing: -1px;
+  }
+  i {
+    color: #55e1ca;
+    font-style: normal;
+  }
+  button,
+  input,
+  select {
+    font: inherit;
+    padding: 10px 14px;
+    border: 1px solid #dce3ed;
+    background: white;
+    color: inherit;
+    border-radius: 9px;
+    max-width: 100%;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  button {
+    font-weight: 600;
+    color: #086b65;
+  }
+  button:hover {
+    background: #dafff6;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    gap: 5px;
+    padding: 6px 0;
+  }
+  nav button {
+    white-space: nowrap;
+    color: #526880;
+    background: transparent;
+    border: 0;
+  }
+  .active,
+  .primary {
+    background: #00766b;
+    color: white;
+  }
+  .active:hover,
+  .primary:hover {
+    background: #00574f;
+  }
+  h1 {
+    letter-spacing: -1px;
+    font-size: 32px;
+    margin: 24px 0 4px;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0 0 12px;
+  }
+  small,
+  p,
+  label {
+    color: #536981;
+  }
+  small {
+    font-size: 13px;
+  }
+  p {
+    margin: 0 0 16px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 16px;
+    margin: 18px 0;
+  }
+  article,
+  dialog {
+    background: white;
+    border: 1px solid #e0e6ee;
+    border-radius: 17px;
+    padding: 22px;
+    box-shadow: 0 4px 12px #18385806;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  article + article {
+    margin-top: 12px;
+  }
+  .grid article {
+    margin: 0;
+  }
+  b {
+    display: block;
+    font-size: 30px;
+    letter-spacing: -1px;
+  }
+  .hero {
+    background: #12345a;
+    color: white;
+    border: none;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero small {
+    color: #b5d1e9;
+  }
+  .hero b {
+    color: #65efce;
+    font-size: 37px;
+  }
+  .hero svg {
+    position: absolute;
+    right: 5%;
+    top: 12%;
+    height: 76%;
+    max-width: 32%;
+    transform: rotate(6deg);
+  }
+  .bar {
+    background: #edf2f7;
+    border-radius: 6px;
+    margin: 7px 0 16px;
+    height: 11px;
+    overflow: hidden;
+  }
+  .bar div {
+    background: #0ca996;
+    height: 100%;
+    border-radius: 6px;
+  }
+  label {
+    display: block;
+    margin: 12px 0;
+  }
+  input,
+  form select {
+    width: 100%;
+    color: #112943;
+  }
+  dialog {
+    width: 440px;
+    max-width: 94%;
+  }
+  dialog::backdrop {
+    background: #0c223e88;
+  }
+  footer {
+    padding: 24px 0;
+    color: #526880;
+    font-size: 13px;
+  }
+  .tag {
+    background: #d7f8ee;
+    color: #065b51;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+  }
+</style>
+<header>
+  <div>
+    <strong><i>◈</i> Vend<i>Connect</i></strong
+    ><span>MGMT 3400 &nbsp; / &nbsp; Team 2</span>
+  </div>
+</header>
+<main>
+  <div class="row">
+    <nav></nav>
+    <select aria-label="Workspace" id="mode">
+      <option value="demo">Sample data</option>
+      <option value="own">My records</option>
+    </select>
+  </div>
+  <div id="view"></div>
+  <footer>
+    Local browser storage · Team 2 vending venture · <span id="status"></span>
+  </footer>
+</main>
+<dialog><form id="editor"></form></dialog>
+<script>
+  const $ = (s) => document.querySelector(s),
+    view = $("#view"),
+    mode = $("#mode"),
+    editor = $("#editor"),
+    dialog = $("dialog");
+  const tabs = [
+    "Overview",
+    "Campaigns",
+    "Loyalty",
+    "Product votes",
+    "ROI calculator",
+  ];
+  const sample = [
+    [
+      ["Lunch break special", "VM-01", 45, 230, 105],
+      ["After-class snacks", "VM-02", 35, 190, 88],
+      ["Water Wednesday", "VM-01", 25, 125, 55],
+    ],
+    [
+      ["Member 01", "VM-01", 10],
+      ["Member 02", "VM-02", 7],
+      ["Member 03", "VM-01", 5],
+    ],
+    [
+      ["Sparkling water", "VM-01", 42],
+      ["Protein bars", "VM-02", 34],
+      ["Mango tea", "VM-02", 21],
+      ["Trail mix", "VM-01", 16],
+    ],
+  ];
+  let page = 0,
+    data,
+    filter = "All machines";
+  const cash = (x) =>
+    x.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const safe = (x) =>
+    String(x)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;");
+  const key = () => "vendconnect1." + mode.value;
+  function load() {
+    data = structuredClone(mode.value === "demo" ? sample : [[], [], []]);
+    try {
+      data = JSON.parse(localStorage.getItem(key())) || data;
+      $("#status").textContent = "Changes save automatically";
+    } catch {
+      $("#status").textContent = "Storage unavailable";
+    }
+    render();
+  }
+  function save() {
+    try {
+      localStorage.setItem(key(), JSON.stringify(data));
+    } catch {
+      $("#status").textContent = "Unable to save. Changes in memory only.";
+    }
+    render();
+  }
+  function go(n) {
+    page = n;
+    render();
+  }
+  function metric(label, x) {
+    return "<article><small>" + label + "</small><b>" + x + "</b></article>";
+  }
+  function bar(name, x, max) {
+    return (
+      "<div class=row><span>" +
+      safe(name) +
+      "</span><span>" +
+      x +
+      '</span></div><div class=bar><div style="width:' +
+      (100 * x) / (max || 1) +
+      '%"></div></div>'
+    );
+  }
+  function roi(net, cost) {
+    return cost ? ((100 * net) / cost).toFixed(1) + "%" : "N/A";
+  }
+  function options(all = false) {
+    return (all ? ["All machines", "VM-01", "VM-02"] : ["VM-01", "VM-02"])
+      .map((x) => "<option>" + x + "</option>")
+      .join("");
+  }
+  function render() {
+    $("nav").innerHTML = tabs
+      .map(
+        (x, i) =>
+          '<button class="' +
+          (page === i ? "active" : "") +
+          '" onclick="go(' +
+          i +
+          ')">' +
+          x +
+          "</button>",
+      )
+      .join("");
+    const [c, l, v] = data.map((a) =>
+      a.filter((x) => filter === "All machines" || x[1] === filter),
+    );
+    const sum = (a, i) => a.reduce((t, x) => t + x[i], 0),
+      cost = sum(c, 2),
+      rev = sum(c, 3),
+      net = rev - cost - sum(c, 4);
+    let html =
+      "<div class=row><h1>" +
+      ["Marketing overview", ...tabs.slice(1)][page] +
+      "</h1>" +
+      (page === 4
+        ? ""
+        : '<select aria-label="Machine" id=machine onchange="filter=this.value;render()">' +
+          options(true) +
+          "</select>") +
+      "</div><p>" +
+      (mode.value === "demo"
+        ? "Sample workspace · Fictional records"
+        : "My records · Stored on this device") +
+      "</p>";
+    if (!page) {
+      const chart = (a, i) =>
+        a
+          .slice()
+          .sort((x, y) => y[i] - x[i])
+          .map((x) =>
+            bar(x[0] + " · " + x[1], x[i], Math.max(...a.map((y) => y[i]))),
+          )
+          .join("") || "No records yet";
+      html +=
+        "<article class=hero><small>Net campaign contribution</small><b>" +
+        cash(net) +
+        "</b><small>" +
+        c.length +
+        " campaigns · " +
+        roi(net, cost) +
+        ' ROI</small><svg viewBox="0 0 120 130" aria-hidden="true"><rect x="18" width="85" height="130" rx="12" fill="#53e0c3"/><rect x="25" y="8" width="54" height="88" rx="6" fill="#102642"/>' +
+        Array.from(
+          { length: 9 },
+          (_, i) =>
+            '<rect x="' +
+            (30 + (i % 3) * 16) +
+            '" y="' +
+            (14 + Math.floor(i / 3) * 27) +
+            '" width="12" height="21" rx="4" fill="' +
+            ["#fec372", "#a2bafc", "#e7fff9"][i % 3] +
+            '"/>',
+        ).join("") +
+        '<path stroke="#102642" stroke-width="9" d="M31 111H87M91 40v19"/></svg></article><div class=grid>' +
+        metric("Extra revenue", cash(rev)) +
+        metric("Marketing spend", cash(cost)) +
+        metric("Loyalty accounts", l.length) +
+        metric("Product votes", sum(v, 2)) +
+        "</div><div class=grid><article><h2>Revenue by campaign ($)</h2>" +
+        chart(c, 3) +
+        '<button onclick="go(1)">Manage campaigns →</button></article><article><h2>Product requests</h2>' +
+        chart(v, 2) +
+        '<button onclick="go(3)">Vote for products →</button></article></div><small>Pitch assumptions · 2 machines × 20 daily sales × $2.50 × 365 days = $36,500 projected annual sales. Campaign figures are tracked separately.</small>';
+    } else if (page === 4) {
+      html +=
+        "<article><h2>Estimate your promotion’s return</h2><p>Compare sales against a similar period without the promotion. Include discounts in actual sales.</p><form id=calc class=grid>" +
+        [
+          "Sales during promotion ($)",
+          "Baseline sales ($)",
+          "Extra variable costs ($)",
+          "Marketing spend ($)",
+        ]
+          .map((x, i) => field(x, [350, 200, 65, 40][i], true))
+          .join("") +
+        "</form><div class=grid id=result aria-live=polite></div><small>ROI = (extra revenue − extra variable costs − marketing spend) ÷ marketing spend. Zero spend gives no percentage.</small></article>";
+    } else {
+      const a = [null, c, l, v][page];
+      html +=
+        "<div class=row><span>" +
+        [
+          "",
+          "Track additional revenue after discounts.",
+          "Every 10 purchases earns one free item.",
+          "Which product should we stock next?",
+        ][page] +
+        '</span><button class=primary onclick="edit()">+ Add ' +
+        ["", "campaign", "member", "product"][page] +
+        "</button></div><br>";
+      if (!a.length) html += "<p>No entries for this selection yet.</p>";
+      for (const x of a) {
+        let i = data[page - 1].indexOf(x),
+          n = x[2];
+        html +=
+          "<article><div class=row><h2>" +
+          safe(x[0]) +
+          "</h2><span class=tag>" +
+          x[1] +
+          "</span></div>";
+        if (page === 1)
+          html +=
+            "<p>Extra revenue " +
+            cash(x[3]) +
+            " · Variable costs " +
+            cash(x[4]) +
+            " · Spend " +
+            cash(n) +
+            "</p><h2>" +
+            cash(x[3] - x[4] - n) +
+            " net · " +
+            roi(x[3] - x[4] - n, n) +
+            " ROI</h2>";
+        else
+          html +=
+            page === 2
+              ? bar("Unredeemed purchases", n, Math.max(n, 10))
+              : bar("Votes", n, sum(v, 2));
+        html +=
+          '<div class=row><button onclick="edit(' +
+          i +
+          ')">Edit</button><div>' +
+          (page === 2 && n >= 10
+            ? '<button onclick="change(' + i + ',-10)">Redeem reward</button> '
+            : "") +
+          (page !== 1
+            ? '<button class=primary onclick="change(' +
+              i +
+              ',1)">' +
+              (page === 2 ? "+ Purchase" : "+ Vote") +
+              "</button>"
+            : "") +
+          "</div></div></article>";
+      }
+    }
+    view.innerHTML = html;
+    if (page !== 4) $("#machine").value = filter;
+    else {
+      $("#calc").oninput = calculate;
+      calculate();
+    }
+  }
+  function calculate() {
+    let f = $("#calc"),
+      [sales, base, variable, spend] = Array.from(f.elements, (x) =>
+        Number(x.value),
+      ),
+      net = sales - base - variable - spend;
+    $("#result").innerHTML = f.checkValidity()
+      ? metric("Extra revenue", cash(sales - base)) +
+        metric("Net contribution", cash(net)) +
+        metric("Marketing ROI", roi(net, spend))
+      : "Enter nonnegative dollar amounts.";
+  }
+  function change(i, n) {
+    data[page - 1][i][2] += n;
+    save();
+  }
+  function field(label, value, money) {
+    return (
+      "<label>" +
+      label +
+      "<input required type=number min=0 max=100000000 step=" +
+      (money ? "0.01" : "1") +
+      ' value="' +
+      value +
+      '"></label>'
+    );
+  }
+  function edit(i = -1) {
+    const list = data[page - 1],
+      x = list[i] || ["", filter === "VM-02" ? filter : "VM-01", 0, 0, 0];
+    editor.innerHTML =
+      "<h2>" +
+      (i < 0 ? "Add" : "Edit") +
+      " " +
+      ["", "campaign", "member", "product"][page] +
+      "</h2><label>" +
+      (page === 2 ? "Anonymous member ID" : "Name") +
+      '<input required maxlength=60 value="' +
+      safe(x[0]) +
+      '"></label><label>Machine<select>' +
+      options() +
+      "</select></label>" +
+      (page === 1
+        ? [
+            "Marketing spend ($)",
+            "Extra revenue ($)",
+            "Extra variable costs ($)",
+          ]
+            .map((s, j) => field(s, x[j + 2], true))
+            .join("")
+        : field(page === 2 ? "Unredeemed purchases" : "Votes", x[2], false)) +
+      '<div class=row><button type=button onclick="dialog.close()">Cancel</button>' +
+      (i >= 0 ? "<button type=button id=remove>Delete</button>" : "") +
+      "<button class=primary>Save</button></div>";
+    $("dialog select").value = x[1];
+    if (i >= 0)
+      $("#remove").onclick = () => {
+        if (confirm("Delete this record?")) {
+          list.splice(i, 1);
+          dialog.close();
+          save();
+        }
+      };
+    editor.onsubmit = (e) => {
+      e.preventDefault();
+      const [name, m, ...numbers] = Array.from(
+        editor.querySelectorAll("input,select"),
+        (el) => el.value.trim(),
+      );
+      if (
+        !name ||
+        list.some(
+          (r, j) =>
+            j !== i && r[1] === m && r[0].toLowerCase() === name.toLowerCase(),
+        )
+      )
+        return alert("Enter a unique name for this machine.");
+      list[i < 0 ? list.length : i] = [name, m, ...numbers.map(Number)];
+      if (filter !== "All machines") filter = m;
+      dialog.close();
+      save();
+    };
+    dialog.showModal();
+  }
+  mode.onchange = load;
+  load();
+</script>
