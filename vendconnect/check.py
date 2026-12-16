@@ -1,11 +1,12 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from os import environ
 from threading import Thread
 server = ThreadingHTTPServer(("127.0.0.1",0), SimpleHTTPRequestHandler)
 Thread(target=server.serve_forever,daemon=True).start()
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as api:
-    browser = api.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser = api.chromium.launch(executable_path=environ.get('CHROMIUM_PATH', '/usr/bin/chromium'),args=['--no-sandbox'])
     for width in [390,1280]:
         p = browser.new_page(viewport={'width':width,'height':900})
         p.set_default_timeout(2500)

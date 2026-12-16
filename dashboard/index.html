@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102722">
+  <title>Team 2 Workspace | MGMT 3400</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="Team 2 Workspace home">
+        <span class="brand-mark" aria-hidden="true">T2</span>
+        <span>Team 2 Workspace <small>MGMT 3400</small></span>
+      </a>
+      <nav aria-label="Dashboard">
+        <a href="#applications">Applications</a>
+        <a href="#prototype">Service prototype</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" id="workspace">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">MGMT 3400 · Team 2</p>
+        <h1 id="page-title">Vending operations dashboard</h1>
+        <p>Manage inventory, research locations, and plan customer engagement from one workspace.</p>
+      </div>
+      <dl class="summary">
+        <div><dt>Runnable apps</dt><dd>4</dd></div>
+        <div><dt>Service prototype</dt><dd>1</dd></div>
+      </dl>
+    </section>
+
+    <section class="section" id="applications" aria-labelledby="applications-title">
+      <div class="section-head">
+        <h2 id="applications-title">Applications</h2>
+        <p>Apps open in a new tab so you can return here during the demo.</p>
+      </div>
+      <div class="app-grid">
+        <article class="card">
+          <div class="card-meta"><span class="tag inventory">Inventory</span></div>
+          <h3>Stockroom</h3>
+          <p>Track stock and expiration dates, record sales, restock machines, and download the fleet report.</p>
+          <a href="/open/stockroom" target="_blank" rel="noopener">Open Stockroom <span aria-hidden="true">↗</span><span class="sr-only"> (new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="card-meta"><span class="tag placement">Placement</span></div>
+          <h3>Vendwell</h3>
+          <p>Compare candidate sites, save the team's leads, and track outreach through placement decisions.</p>
+          <a href="/open/vendwell" target="_blank" rel="noopener">Open Vendwell <span aria-hidden="true">↗</span><span class="sr-only"> (new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="card-meta"><span class="tag research">Market research</span></div>
+          <h3>Vending Scout</h3>
+          <p>Search public listings around Lancaster, review fit scores, and save prospects in your browser.</p>
+          <a href="/open/scout" target="_blank" rel="noopener">Open Vending Scout <span aria-hidden="true">↗</span><span class="sr-only"> (new tab)</span></a>
+        </article>
+        <article class="card">
+          <div class="card-meta"><span class="tag marketing">Marketing</span></div>
+          <h3>VendConnect</h3>
+          <p>Try campaign tracking, product voting, loyalty rewards, and an ROI calculator with sample data. Records stay in this browser.</p>
+          <a href="/open/vendconnect" target="_blank" rel="noopener">Open VendConnect <span aria-hidden="true">↗</span><span class="sr-only"> (new tab)</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section prototype" id="prototype" aria-labelledby="prototype-title">
+      <div>
+        <span class="tag draft">Unfinished prototype</span>
+        <h2 id="prototype-title">Customer Service / QR</h2>
+        <p>The proposed portal uses a machine’s QR label to identify the machine when a customer reports an issue. This preview shows the planned workflow.</p>
+        <p><strong>Demo availability</strong> · Preview only. Live submissions, QR generation, and the operator queue are unavailable here.</p>
+      </div>
+      <ol aria-label="Planned service workflow">
+        <li>Scan a machine’s QR label.</li>
+        <li>Submit a product request, stuck item report, or refund request.</li>
+        <li>Receive a request number for operator follow-up.</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="wrap">Team 2 · MGMT 3400</footer>
+</body>
+</html>

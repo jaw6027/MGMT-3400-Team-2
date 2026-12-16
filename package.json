@@ -12,6 +12,7 @@
     "start": "node --use-env-proxy server.js",
     "test": "node --test test/*.test.js tests/*.test.js",
     "test:browser": "node tests/browser.mjs",
+    "start:dashboard": "node dashboard/start.js",
     "start:vendwell": "NODE_ENV=production PORT=${PORT:-3001} node --use-env-proxy server/index.js",
     "start:scout": "PORT=${PORT:-3002} node --use-env-proxy server.js",
     "start:inventory": "python3 app.py --port 3000",

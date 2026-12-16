@@ -1,14 +1,41 @@
 # Team 2 · Vending venture apps
 
-This shared repository preserves three complementary student apps. Each runs independently and retains its own data. To run them together, use a separate terminal for each command:
+## Team dashboard and class demo
+
+From the repository root, use Node 24+ and Python 3.10+:
+
+```sh
+npm ci
+npm run build
+npm run start:dashboard -- --demo
+```
+
+Open **http://127.0.0.1:3004/**. In Codespaces, open the forwarded dashboard in the **Ports** tab and forward ports **3000–3004** if they are missing. The dashboard opens each app in a separate tab at its standalone address. Stop the launcher and all four app servers with **Ctrl+C**.
+
+`--demo` starts Stockroom and Vendwell with separate temporary SQLite files. The launcher prints their directory. For normal use, run `npm run start:dashboard` to use the apps’ existing database locations. Vending Scout and VendConnect keep browser-local records. Use VendConnect’s **Sample data** and a fresh browser profile for a clean presentation.
+
+### Class walkthrough
+
+1. **Stockroom.** Filter inventory to **The Daily Stop** and show stock and expiration alerts. Record one Sea Salt Chips sale and confirm it in **Sales activity**. Restock that slot, replace the expired Fruit Gummies batch using a future date, then choose **Restocking report → Export restocking report**. The CSV covers both machines.
+2. **Vendwell.** Start with the example locations or choose **Start scouting** and add a demo lead. Show its score, shortlist it, and move it to **Contacted**. Manual scouting works offline with the bundled schematic map.
+3. **Vending Scout.** Search public listings near Lancaster, then save a prospect and add an outreach note if results load. The live search depends on Overpass availability.
+4. **VendConnect.** In **Sample data**, vote for a product, redeem a loyalty reward, and show the sample campaign ROI. This is a runnable classroom app with browser-local data.
+5. **Customer Service / QR.** Open **Service prototype** from the dashboard navigation and walk through scanning a machine label, requesting help, and receiving a ticket number. The checked-in drafts include a placeholder form endpoint and incomplete Python code. The runnable portal and tests mentioned in the historical notes are absent from this branch.
+
+### Standalone entry points
+
+Each app can still run independently:
 
 | App | Purpose | Command | Port |
 | --- | --- | --- | --- |
 | Stockroom | Inventory, sales, expiration, restocking | `npm run start:inventory` | 3000 |
 | Vendwell | Field research, shared location briefs, scoring, outreach | `npm run dev` (development) or `npm run start:vendwell` (after building) | 3001 |
 | Vending Scout | Public listings by radius and browser-local shortlist | `npm run start:scout` | 3002 |
+| VendConnect | Campaigns, votes, loyalty, and ROI | `python3 -m http.server 3003 --bind 127.0.0.1 --directory vendconnect` | 3003 |
 
-`npm start` retains the original standalone Vending Scout behavior on port 3000 for compatibility; set `PORT=3002` when running alongside Stockroom. Vendwell and Scout accept `PORT` overrides. Stockroom uses its `--port` argument. Run `npm test` for **both Node suites**, `npm run test:inventory` for the Python suite, and `npm run build && npm run test:browser` for Vendwell's production browser workflow. Install Node dependencies with `npm ci --cache /workspace/.npm-cache` before using Vendwell. Stockroom and the original Scout do not require third-party packages.
+`npm start` retains the original standalone Vending Scout behavior on port 3000. Use `npm run start:scout` or set `PORT=3002` when running alongside Stockroom. Vendwell and Scout accept `PORT` when launched independently. Stockroom uses its `--port` argument. If a dashboard port is occupied, choose a free port with `STOCKROOM_PORT`, `VENDWELL_PORT`, `SCOUT_PORT`, `VENDCONNECT_PORT`, or `DASHBOARD_PORT`. For example, `SCOUT_PORT=3102 npm run start:dashboard -- --demo` also updates the dashboard’s Scout link. Browser-local records are scoped to the exact host and port.
+
+Run `npm test` for Vendwell and Vending Scout, `npm run test:inventory` for Stockroom, and `npm run build && npm run test:browser` for Vendwell’s browser workflow. Run `python3 check.py` from `vendconnect/` for VendConnect’s browser check with Python Playwright installed. Both browser checks accept `CHROMIUM_PATH` when Chromium is installed at a path other than `/usr/bin/chromium`.
 
 ---
 
