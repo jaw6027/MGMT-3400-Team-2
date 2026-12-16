@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vending Scout · Team 2</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vending Scout · Team 2</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script type="module" src="/placement-calculator.js"></script></head>
 <body><aside><a class="brand" href="/">▦ <span>Vending Scout<small>TEAM 2 · LANCASTER, CA</small></span></a><div class="nav active">⌖ &nbsp; Location discovery</div><div class="aside-bottom">A better spot for<br>your next machine.<p>Research. Visit. Connect.</p></div></aside>
 <main><header><span>YOUR NEXT OPPORTUNITY</span><span class="badge">Lancaster, California</span></header><section class="intro"><h1>Find places with potential.</h1><p>Discover local prospects, understand the fit, and turn a promising location into a conversation.</p></section>
 <section class="notice"><strong>Start with a lead. Confirm the opportunity.</strong><br>Scores estimate category fit, not foot traffic or revenue. Existing vending service is unknown until your team verifies it. Map coverage may be incomplete.</section>
@@ -7,4 +7,15 @@
 <section class="stats"><div><strong id="count">—</strong><span>Prospects found</span></div><div><strong id="priority">—</strong><span>Score 65 or higher</span></div><div><strong id="saved">0</strong><span>Saved on this browser</span></div></section>
 <div class="results-heading"><h2>Your location shortlist</h2><button class="secondary" id="export">Export CSV ↓</button></div><div class="filters"><input id="filter" aria-label="Filter by name or address" placeholder="Search name or address…"><label><input type="checkbox" id="savedOnly"> Saved only</label></div>
 <p id="status" role="status" aria-live="polite">Choose a radius and discover locations to start your research.</p><div id="results"></div>
+
+<section id="placement-calculator" aria-labelledby="placement-title">
+<div class="results-heading"><h2 id="placement-title">Placement comparison calculator</h2><span class="badge">Manual estimates · independent of live search</span></div>
+<p>Compare prospective hosts using your own assumptions. All revenue and contribution figures below are <strong>estimates, not actual revenue</strong>.</p>
+<p class="calculator-help">Assumes one product per purchasing visitor. Commission is a percentage of gross revenue. Weekly contribution subtracts product costs, host commission and travel; it excludes machine purchase, maintenance, taxes and other overhead. Estimates do not prove a location is the best opportunity.</p>
+<div class="calculator-actions"><button type="button" data-add>Add prospective host</button><button type="button" class="secondary" data-examples>Load fictional examples</button></div>
+<p data-message role="status">Comparisons stay in this browser, separately from discovery notes.</p>
+<p data-summary class="notice" role="status" aria-live="polite"></p>
+<div data-comparison class="comparison-scroll" role="region" aria-label="Host comparison table" tabindex="0"></div>
+<details><summary>How the weekly estimates are calculated</summary><p>Products sold = daily foot traffic × operating days × purchase rate / 100. Revenue = products sold × selling price. Product costs = products sold × product cost. Host commission = revenue × commission percentage / 100. Contribution = revenue − product costs − host commission − travel. Fractional expected sales are allowed. Calculations use unrounded values; currency displays round to cents. Ties for highest contribution are compared to cents. A highest estimate can still be negative.</p></details>
+</section>
 <footer>Data © OpenStreetMap contributors · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Attribution &amp; license</a> · Outreach notes stay in this browser. Export them to share with your team.</footer></main></body></html>
